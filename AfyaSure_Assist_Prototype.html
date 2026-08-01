@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AfyaSure Assist — AI Claims & Policy Assistant</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --teal-950:#0B2E2A;
+    --teal-800:#123F3A;
+    --teal-700:#1C5952;
+    --sage-400:#7FA98F;
+    --sage-200:#CFE0D6;
+    --paper:#F6F3EC;
+    --paper-dim:#EDE8DC;
+    --ink:#1E2420;
+    --ink-soft:#4C5750;
+    --gold:#C79A45;
+    --gold-soft:#EADFC3;
+    --rust:#B5553B;
+    --rust-soft:#F3DFD8;
+    --line:#D8D2C2;
+    --radius:10px;
+    --shadow:0 6px 20px rgba(11,46,42,0.10);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;height:100%;}
+  body{
+    font-family:'IBM Plex Sans',sans-serif;
+    background:var(--paper);
+    color:var(--ink);
+    -webkit-font-smoothing:antialiased;
+  }
+  #app{min-height:100vh;display:flex;flex-direction:column;}
+  h1,h2,h3,.display{font-family:'Fraunces',serif;}
+  .mono{font-family:'IBM Plex Mono',monospace;}
+  button{font-family:inherit;cursor:pointer;}
+  ::selection{background:var(--gold-soft);}
+
+  /* ---------- LOGIN ---------- */
+  .login-wrap{
+    flex:1;display:flex;align-items:center;justify-content:center;
+    background:
+      radial-gradient(circle at 15% 20%, rgba(199,154,69,0.10), transparent 40%),
+      radial-gradient(circle at 85% 80%, rgba(127,169,143,0.14), transparent 45%),
+      var(--teal-950);
+    padding:32px 16px;
+  }
+  .login-card{
+    background:var(--paper);
+    border-radius:16px;
+    max-width:620px;width:100%;
+    padding:40px 40px 32px;
+    box-shadow:0 24px 60px rgba(0,0,0,0.35);
+  }
+  .brand-row{display:flex;align-items:center;gap:12px;margin-bottom:6px;}
+  .brand-mark{
+    width:38px;height:38px;border-radius:50%;
+    background:var(--teal-700);
+    display:flex;align-items:center;justify-content:center;
+    color:var(--gold-soft);font-family:'Fraunces',serif;font-weight:600;font-size:18px;
+    flex-shrink:0;
+  }
+  .brand-name{font-size:22px;font-weight:600;letter-spacing:0.2px;color:var(--teal-950);}
+  .brand-sub{color:var(--ink-soft);font-size:13.5px;margin:0 0 28px;}
+  .login-card h1{font-size:26px;margin:0 0 6px;color:var(--teal-950);font-weight:600;}
+  .login-card p.lede{color:var(--ink-soft);font-size:14.5px;margin:0 0 26px;line-height:1.5;}
+  .field-label{font-size:12px;text-transform:uppercase;letter-spacing:0.08em;color:var(--ink-soft);font-weight:600;margin-bottom:10px;display:block;}
+  .role-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:22px;}
+  .role-card{
+    border:1.5px solid var(--line);background:#fff;border-radius:10px;
+    padding:14px 14px;text-align:left;transition:.15s;
+  }
+  .role-card:hover{border-color:var(--sage-400);}
+  .role-card.active{border-color:var(--teal-700);background:var(--sage-200);}
+  .role-card .rtitle{font-weight:600;font-size:14.5px;color:var(--teal-950);}
+  .role-card .rdesc{font-size:12.5px;color:var(--ink-soft);margin-top:3px;line-height:1.4;}
+  select, input[type=text]{
+    width:100%;padding:11px 12px;border-radius:8px;border:1.5px solid var(--line);
+    font-size:14px;font-family:inherit;background:#fff;color:var(--ink);
+  }
+  select:focus,input:focus{outline:none;border-color:var(--teal-700);}
+  .row-gap{margin-bottom:20px;}
+  .continue-btn{
+    width:100%;padding:13px;border:none;border-radius:8px;
+    background:var(--teal-950);color:var(--paper);font-weight:600;font-size:14.5px;
+    letter-spacing:0.02em;
+  }
+  .continue-btn:disabled{opacity:0.4;cursor:not-allowed;}
+  .continue-btn:not(:disabled):hover{background:var(--teal-700);}
+  .fine-print{font-size:11.5px;color:var(--ink-soft);margin-top:14px;text-align:center;}
+
+  /* ---------- APP SHELL ---------- */
+  .shell{flex:1;display:flex;min-height:100vh;}
+  .sidebar{
+    width:250px;background:var(--teal-950);color:var(--paper);
+    display:flex;flex-direction:column;flex-shrink:0;
+  }
+  .sb-brand{padding:22px 20px 16px;display:flex;align-items:center;gap:10px;border-bottom:1px solid rgba(246,243,236,0.12);}
+  .sb-brand-name{font-family:'Fraunces',serif;font-weight:600;font-size:17px;}
+  .sb-user{padding:16px 20px;border-bottom:1px solid rgba(246,243,236,0.12);}
+  .sb-user .name{font-weight:600;font-size:14px;}
+  .sb-user .role-tag{
+    display:inline-block;margin-top:6px;font-size:10.5px;text-transform:uppercase;
+    letter-spacing:0.06em;background:rgba(199,154,69,0.18);color:var(--gold);
+    padding:3px 8px;border-radius:20px;font-weight:600;
+  }
+  .sb-user .scheme{margin-top:8px;font-size:12px;color:var(--sage-200);}
+  .sb-nav{padding:14px 10px;flex:1;}
+  .sb-nav button{
+    display:flex;align-items:center;gap:10px;width:100%;text-align:left;
+    background:none;border:none;color:var(--sage-200);padding:10px 12px;
+    border-radius:8px;font-size:13.5px;font-weight:500;margin-bottom:2px;
+  }
+  .sb-nav button:hover{background:rgba(246,243,236,0.06);color:var(--paper);}
+  .sb-nav button.active{background:var(--teal-700);color:var(--paper);}
+  .sb-nav .badge{
+    margin-left:auto;background:var(--rust);color:#fff;font-size:10.5px;
+    padding:1px 7px;border-radius:10px;font-weight:600;
+  }
+  .sb-foot{padding:16px 20px;border-top:1px solid rgba(246,243,236,0.12);}
+  .sb-foot button{background:none;border:none;color:var(--sage-200);font-size:12.5px;padding:0;}
+  .sb-foot button:hover{color:var(--paper);text-decoration:underline;}
+
+  .main{flex:1;display:flex;flex-direction:column;min-width:0;}
+  .topbar{
+    padding:16px 28px;border-bottom:1px solid var(--line);background:#fff;
+    display:flex;align-items:center;justify-content:space-between;
+  }
+  .topbar h2{margin:0;font-size:18px;color:var(--teal-950);font-weight:600;}
+  .topbar .sub{font-size:12.5px;color:var(--ink-soft);margin-top:2px;}
+
+  /* ---------- CHAT ---------- */
+  .chat-area{flex:1;display:flex;min-height:0;}
+  .chat-col{flex:1;display:flex;flex-direction:column;min-width:0;}
+  .messages{flex:1;overflow-y:auto;padding:24px 28px;display:flex;flex-direction:column;gap:16px;}
+  .empty-state{margin:auto;text-align:center;max-width:460px;color:var(--ink-soft);}
+  .empty-state h3{color:var(--teal-950);margin-bottom:8px;}
+  .suggestions{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:18px;}
+  .chip{
+    background:#fff;border:1.3px solid var(--line);border-radius:20px;
+    padding:8px 14px;font-size:12.5px;color:var(--teal-800);font-weight:500;
+  }
+  .chip:hover{border-color:var(--teal-700);background:var(--sage-200);}
+
+  .msg{max-width:72%;display:flex;flex-direction:column;gap:6px;}
+  .msg.user{align-self:flex-end;align-items:flex-end;}
+  .msg.ai{align-self:flex-start;align-items:flex-start;}
+  .bubble{padding:13px 16px;border-radius:14px;font-size:14.5px;line-height:1.55;}
+  .msg.user .bubble{background:var(--teal-950);color:var(--paper);border-bottom-right-radius:4px;}
+  .msg.ai .bubble{background:#fff;border:1px solid var(--line);color:var(--ink);border-bottom-left-radius:4px;box-shadow:var(--shadow);}
+  .msg.ai .bubble.refuse{border-color:var(--rust);background:var(--rust-soft);}
+  .msg .meta{font-size:10.5px;color:var(--ink-soft);padding:0 4px;}
+
+  .citations{display:flex;flex-wrap:wrap;gap:6px;padding:0 2px;}
+  .cite-chip{
+    display:flex;align-items:center;gap:6px;background:var(--gold-soft);
+    border:1px solid var(--gold);color:#6B5220;border-radius:8px;
+    padding:5px 9px;font-size:11.5px;font-weight:600;
+  }
+  .cite-chip .conf-dot{width:6px;height:6px;border-radius:50%;background:var(--teal-700);}
+
+  .ai-actions{display:flex;gap:8px;padding:0 2px;}
+  .mini-btn{
+    background:none;border:1px solid var(--line);border-radius:6px;
+    padding:5px 10px;font-size:11.5px;color:var(--ink-soft);font-weight:500;
+  }
+  .mini-btn:hover{border-color:var(--teal-700);color:var(--teal-950);}
+  .mini-btn.on{background:var(--sage-200);border-color:var(--sage-400);color:var(--teal-950);}
+  .mini-btn.escalate{color:var(--rust);border-color:var(--rust);}
+  .mini-btn.escalate:hover{background:var(--rust-soft);}
+
+  .composer{border-top:1px solid var(--line);padding:16px 28px;background:#fff;display:flex;gap:10px;}
+  .composer input{flex:1;}
+  .send-btn{
+    background:var(--teal-950);color:#fff;border:none;border-radius:8px;
+    padding:0 20px;font-weight:600;font-size:13.5px;
+  }
+  .send-btn:hover{background:var(--teal-700);}
+  .send-btn:disabled{opacity:0.4;}
+
+  /* ---------- CITATION DRAWER ---------- */
+  .drawer{
+    width:320px;border-left:1px solid var(--line);background:var(--paper-dim);
+    padding:22px;flex-shrink:0;overflow-y:auto;
+  }
+  .drawer h4{margin:0 0 4px;color:var(--teal-950);font-size:15px;}
+  .drawer .drawer-sub{font-size:11.5px;color:var(--ink-soft);margin-bottom:16px;}
+  .stamp{
+    display:inline-flex;align-items:center;justify-content:center;
+    width:64px;height:64px;border-radius:50%;border:2px dashed var(--gold);
+    color:var(--gold);font-family:'Fraunces',serif;font-weight:700;font-size:16px;
+    margin-bottom:14px;
+  }
+  .clause-card{
+    background:#fff;border:1px solid var(--line);border-radius:10px;
+    padding:14px 16px;margin-bottom:12px;position:relative;
+  }
+  .clause-card:before{
+    content:"";position:absolute;left:0;top:0;bottom:0;width:3px;
+    background:var(--gold);border-radius:3px 0 0 3px;
+  }
+  .clause-card .ctitle{font-size:12.5px;font-weight:700;color:var(--teal-950);margin-bottom:4px;}
+  .clause-card .cmeta{font-size:10.5px;color:var(--ink-soft);margin-bottom:8px;}
+  .clause-card .ctext{font-size:12.5px;color:var(--ink);line-height:1.55;}
+  .drawer-empty{color:var(--ink-soft);font-size:13px;text-align:center;margin-top:60px;}
+  .close-drawer{float:right;background:none;border:none;font-size:16px;color:var(--ink-soft);}
+
+  /* ---------- QUEUE / DASHBOARD ---------- */
+  .content-pad{padding:24px 28px;overflow-y:auto;flex:1;}
+  .stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:24px;}
+  .stat-card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px 18px;}
+  .stat-card .num{font-family:'Fraunces',serif;font-size:26px;color:var(--teal-950);font-weight:600;}
+  .stat-card .lbl{font-size:11.5px;color:var(--ink-soft);text-transform:uppercase;letter-spacing:0.05em;margin-top:2px;}
+  .metric-defs{background:#fff;border:1px solid var(--line);border-radius:10px;padding:18px 20px;margin-bottom:20px;}
+  .metric-defs h3{margin:0 0 6px;font-size:15px;color:var(--teal-950);}
+  .metric-defs-lede{margin:0 0 14px;font-size:13px;color:var(--ink-soft);line-height:1.5;}
+  .metric-defs-formula{margin:0 0 14px;font-size:13px;color:var(--ink);line-height:1.55;}
+  .metric-defs-list{margin:0;display:grid;gap:12px;}
+  .metric-def-item dt{font-size:12.5px;font-weight:600;color:var(--teal-950);margin-bottom:2px;}
+  .metric-def-item dd{margin:0;font-size:12.5px;color:var(--ink-soft);line-height:1.5;}
+  .confidence-defs{background:var(--paper-dim);}
+  .confidence-note{margin:-6px 0 16px;font-size:12px;color:var(--ink-soft);line-height:1.5;}
+  .confidence-label{cursor:help;border-bottom:1px dotted var(--ink-soft);}
+
+  table{width:100%;border-collapse:collapse;background:#fff;border-radius:10px;overflow:hidden;border:1px solid var(--line);}
+  th{background:var(--paper-dim);text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:0.05em;color:var(--ink-soft);padding:10px 14px;font-weight:600;}
+  td{padding:11px 14px;font-size:12.5px;border-top:1px solid var(--line);vertical-align:top;color:var(--ink);}
+  .conf-pill{padding:2px 8px;border-radius:20px;font-size:11px;font-weight:600;}
+  .conf-high{background:var(--sage-200);color:var(--teal-800);}
+  .conf-low{background:var(--rust-soft);color:var(--rust);}
+
+  .ticket{background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin-bottom:12px;}
+  .ticket-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;}
+  .ticket-head .tid{font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--teal-800);font-weight:600;}
+  .status-pill{font-size:10.5px;padding:3px 10px;border-radius:20px;font-weight:600;text-transform:uppercase;letter-spacing:0.04em;}
+  .status-open{background:var(--rust-soft);color:var(--rust);}
+  .status-resolved{background:var(--sage-200);color:var(--teal-800);}
+  .ticket-q{font-size:13px;color:var(--ink);margin-bottom:6px;}
+  .ticket-meta{font-size:11.5px;color:var(--ink-soft);margin-bottom:10px;}
+  .resolve-btn{background:var(--teal-950);color:#fff;border:none;border-radius:6px;padding:6px 14px;font-size:12px;font-weight:600;}
+  .resolve-btn:hover{background:var(--teal-700);}
+  .no-ticket{color:var(--ink-soft);font-size:13.5px;text-align:center;padding:40px;}
+
+  @media (max-width:900px){
+    .sidebar{width:80px;}
+    .sb-brand-name,.sb-user,.sb-nav button span.label{display:none;}
+    .drawer{position:fixed;right:0;top:0;bottom:0;z-index:20;box-shadow:-8px 0 24px rgba(0,0,0,0.15);}
+    .stat-grid{grid-template-columns:1fr 1fr;}
+  }
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+/* ===================== MOCK KNOWLEDGE BASE (simulated RAG corpus) ===================== */
+const POLICIES = [
+  {id:'SCH-001', name:'Corporate Gold', members:'42,300'},
+  {id:'SCH-002', name:'Family Silver', members:'18,900'},
+];
+
+const DOCS = [
+  {id:'c1', policyId:'SCH-001', section:'4.2', title:'Inpatient Cover Limits', version:'v3.1', effective:'2026-01-01',
+   text:'Inpatient hospitalisation is covered up to USD 3,000,000 per member per year across all approved network hospitals, subject to pre-authorization for planned admissions.',
+   keywords:['inpatient','hospital','admission','limit','cover','hospitalisation','hospitalization']},
+  {id:'c2', policyId:'SCH-001', section:'6.1', title:'Maternity Waiting Period', version:'v3.1', effective:'2026-01-01',
+   text:'Maternity benefits, including normal delivery and caesarean section, become active after a continuous waiting period of 10 months from the policy start date.',
+   keywords:['maternity','pregnant','pregnancy','delivery','waiting','period','caesarean','birth','start','begin','when','activate','cover']},
+  {id:'c3', policyId:'SCH-001', section:'5.4', title:'Outpatient Annual Benefit', version:'v3.1', effective:'2026-01-01',
+   text:'Outpatient consultations, diagnostics and prescribed medication are covered up to USD 150,000 per member per year at any approved outpatient provider.',
+   keywords:['outpatient','consultation','clinic','medication','drugs','pharmacy','diagnostic']},
+  {id:'c4', policyId:'SCH-001', section:'7.3', title:'Pre-Authorization Requirements', version:'v3.1', effective:'2026-01-01',
+   text:'Planned surgical procedures, MRI/CT scans, and admissions exceeding 3 days require pre-authorization at least 48 hours in advance via the provider desk.',
+   keywords:['pre-authorization','preauthorization','authorization','surgery','mri','ct','scan','approval']},
+  {id:'c5', policyId:'SCH-001', section:'9.1', title:'General Exclusions', version:'v3.1', effective:'2026-01-01',
+   text:'Cosmetic surgery, fertility treatment, and self-inflicted injuries are excluded from cover under this scheme unless otherwise stated in a rider.',
+   keywords:['exclusion','excluded','cosmetic','fertility','not covered','rider']},
+  {id:'c6', policyId:'SCH-002', section:'3.1', title:'Inpatient Cover Limits', version:'v2.4', effective:'2025-11-01',
+   text:'Inpatient hospitalisation is covered up to USD 1,200,000 per member per year, limited to Tier 2 network hospitals unless a referral is issued.',
+   keywords:['inpatient','hospital','admission','limit','cover','hospitalisation','hospitalization']},
+  {id:'c7', policyId:'SCH-002', section:'5.2', title:'Maternity Waiting Period', version:'v2.4', effective:'2025-11-01',
+   text:'Maternity benefits for this scheme activate after a 12-month continuous waiting period, with normal delivery capped at USD 80,000.',
+   keywords:['maternity','pregnant','pregnancy','delivery','waiting','period','caesarean','birth','start','begin','when','activate','cover']},
+  {id:'c8', policyId:'SCH-002', section:'4.1', title:'Outpatient Annual Benefit', version:'v2.4', effective:'2025-11-01',
+   text:'Outpatient benefit is capped at USD 60,000 per member per year, with a co-payment of 10% applicable per visit.',
+   keywords:['outpatient','consultation','clinic','medication','drugs','pharmacy','copay','co-payment']},
+  {id:'c9', policyId:'SCH-002', section:'8.2', title:'Claim Submission Window', version:'v2.4', effective:'2025-11-01',
+   text:'Reimbursement claims must be submitted within 60 days of treatment together with original receipts and a completed claim form.',
+   keywords:['claim','submit','submission','reimbursement','receipt','deadline','window']},
+  {id:'c10', policyId:'GEN', section:'2.1', title:'Approved Provider Network', version:'v1.8', effective:'2026-02-01',
+   text:'A full list of approved network hospitals and clinics is maintained by the provider directory team and updated monthly; treatment outside the network may not be reimbursed.',
+   keywords:['provider','network','hospital list','directory','clinic','approved']},
+  {id:'c11', policyId:'GEN', section:'8.5', title:'Claims Dispute Process', version:'v1.8', effective:'2026-02-01',
+   text:'Disputed claim decisions may be appealed in writing within 30 days; appeals are reviewed by a Claims Officer independent of the original decision.',
+   keywords:['dispute','appeal','disagree','reject','rejected','denied','decision']},
+];
+
+const SUGGESTIONS = [
+  "What's my inpatient cover limit?",
+  "When does maternity cover start?",
+  "Do I need pre-authorization for an MRI?",
+  "What is excluded from my policy?",
+];
+
+/* ===================== STATE ===================== */
+let state = {
+  screen:'login',
+  role:null,
+  name:'',
+  policyId:null,
+  activeTab:'chat',
+  messages:[],
+  queue:[],
+  drawerMsgId:null,
+  input:'',
+  msgSeq:1,
+  ticketSeq:1001,
+};
+
+const ROLES = [
+  {id:'member', title:'Member', desc:'Check my own cover, limits and claims.'},
+  {id:'provider', title:'Provider Desk', desc:'Confirm eligibility & pre-authorization.'},
+  {id:'agent', title:'Support Agent', desc:'Handle enquiries across schemes.'},
+  {id:'officer', title:'Claims Officer', desc:'Review disputes, audit & escalations.'},
+];
+
+function el(html){ const t=document.createElement('template'); t.innerHTML=html.trim(); return t.content.firstChild; }
+function render(){ document.getElementById('app').innerHTML=''; document.getElementById('app').appendChild(state.screen==='login'? renderLogin(): renderShell()); }
+
+/* ===================== LOGIN ===================== */
+function renderLogin(){
+  const needsScheme = state.role==='member' || state.role==='provider';
+  const wrap = el(`<div class="login-wrap"><div class="login-card">
+    <div class="brand-row"><div class="brand-mark">A</div><div class="brand-name">AfyaSure Assist</div></div>
+    <p class="brand-sub">AI Claims & Policy Assistant — approved-document answers with citations.</p>
+    <h1>Sign in</h1>
+    <p class="lede">Choose how you're using AfyaSure Assist today. This is a simulated sign-in for the prototype — no real credentials required.</p>
+    <span class="field-label">I am a…</span>
+    <div class="role-grid" id="roleGrid"></div>
+    <div id="schemeBlock"></div>
+    <div class="row-gap">
+      <span class="field-label">Display name (optional)</span>
+      <input type="text" id="nameInput" placeholder="e.g. Amina" value="${escapeAttr(state.name)}"/>
+    </div>
+    <button class="continue-btn" id="continueBtn">Continue</button>
+    <p class="fine-print">Answers are grounded only in approved AfyaSure policy documents. Sensitive or low-confidence requests are escalated to a human officer.</p>
+  </div></div>`);
+
+  const grid = wrap.querySelector('#roleGrid');
+  ROLES.forEach(r=>{
+    const card = el(`<button type="button" class="role-card ${state.role===r.id?'active':''}">
+      <div class="rtitle">${r.title}</div><div class="rdesc">${r.desc}</div></button>`);
+    card.onclick = ()=>{ state.role=r.id; if(r.id==='agent'||r.id==='officer'){state.policyId=null;} render(); };
+    grid.appendChild(card);
+  });
+
+  const schemeBlock = wrap.querySelector('#schemeBlock');
+  if(needsScheme){
+    const b = el(`<div class="row-gap"><span class="field-label">My policy scheme</span>
+      <select id="schemeSelect"><option value="">Select a scheme…</option>
+      ${POLICIES.map(p=>`<option value="${p.id}" ${state.policyId===p.id?'selected':''}>${p.name} (${p.id})</option>`).join('')}
+      </select></div>`);
+    schemeBlock.appendChild(b);
+    b.querySelector('#schemeSelect').onchange=(e)=>{ state.policyId=e.target.value; syncContinue(); };
+  }
+
+  wrap.querySelector('#nameInput').oninput=(e)=>{ state.name=e.target.value; };
+
+  const continueBtn = wrap.querySelector('#continueBtn');
+  function syncContinue(){
+    const ok = state.role && (!needsScheme || state.policyId);
+    continueBtn.disabled = !ok;
+  }
+  syncContinue();
+  continueBtn.onclick=()=>{
+    if(!state.name) state.name = state.role==='member'?'Member': state.role==='provider'?'Provider Desk': state.role==='agent'?'Agent': 'Claims Officer';
+    state.screen='app';
+    render();
+  };
+  return wrap;
+}
+
+/* ===================== RAG SIMULATION ===================== */
+const CONFIDENCE_THRESHOLD = 0.55;
+const TIMING_WORDS = /\b(when|start|begin|activate|waiting|how long)\b/;
+const MATERNITY_WORDS = /\b(maternity|pregnant|pregnancy|delivery|birth)\b/;
+const LIMIT_WORDS = /\b(limit|maximum|cap|how much|cover limit)\b/;
+const PREAUTH_WORDS = /\b(pre-?auth(orization)?|authorization|approval|mri|ct scan|scan|surgery)\b/;
+const EXCLUSION_WORDS = /\b(exclud(ed|es|ing)?|not covered|what is not)\b/;
+const CLAIM_WORDS = /\b(claim|submit|submission|reimbursement|deadline|window)\b/;
+
+function extractMonths(text){ const m=text.match(/(\d+)\s*-?\s*month/i); return m? parseInt(m[1],10):null; }
+function extractUsdAmount(text){ const m=text.match(/USD\s*([\d,]+)/i); return m? m[1]:null; }
+function isMaternityDoc(doc){ const h=(doc.title+' '+doc.text).toLowerCase(); return MATERNITY_WORDS.test(h)||/waiting period/.test(h); }
+function citationSuffix(doc){ return ` (Source: §${doc.section} ${doc.title} — ${doc.text})`; }
+function relatedSuffix(matches){ if(!matches[1]) return ''; const r=matches[1].doc; return ` Related clause: §${r.section} ${r.title} — ${r.text}`; }
+
+function retrieve(question, policyScope){
+  const q = question.toLowerCase();
+  const tokens = q.split(/[^a-z0-9]+/).filter(Boolean);
+  let candidates = DOCS.filter(d=> d.policyId==='GEN' || !policyScope || d.policyId===policyScope);
+  let scored = candidates.map(d=>{
+    let hits = d.keywords.filter(k=> tokens.some(t=> k.includes(t)||t.includes(k))).length;
+    if(MATERNITY_WORDS.test(q) && TIMING_WORDS.test(q) && isMaternityDoc(d)) hits += 2;
+    return {doc:d, score: hits};
+  }).filter(x=>x.score>0).sort((a,b)=>b.score-a.score);
+  return scored.slice(0,2);
+}
+
+function composeAnswer(question, matches, policyScope){
+  const q = question.toLowerCase();
+  const lead = matches[0].doc;
+  const schemeLabel = policyScope? policyName(policyScope):null;
+
+  if(MATERNITY_WORDS.test(q) && TIMING_WORDS.test(q)){
+    const maternityMatches = matches.filter(m=> isMaternityDoc(m.doc));
+    if(!policyScope && maternityMatches.length>=2){
+      const periods = maternityMatches.map(m=>{
+        const months = extractMonths(m.doc.text);
+        return `${policyName(m.doc.policyId)}: ${months??'see policy'}-month waiting period`;
+      }).join('; ');
+      return `Maternity cover start dates depend on the member's scheme. Waiting periods are — ${periods}. Benefits activate only after the full continuous waiting period from the policy start date.` + citationSuffix(maternityMatches[0].doc) + relatedSuffix(maternityMatches);
+    }
+    if(maternityMatches.length>0){
+      const doc = maternityMatches[0].doc;
+      const months = extractMonths(doc.text);
+      const schemePart = schemeLabel? ` under ${schemeLabel}`:' on your scheme';
+      if(months){
+        return `Maternity cover${schemePart} starts after a ${months}-month continuous waiting period from your policy start date. Once complete, benefits such as normal delivery and caesarean section become active.` + citationSuffix(doc) + relatedSuffix(maternityMatches);
+      }
+    }
+  }
+
+  if(LIMIT_WORDS.test(q)){
+    const amount = extractUsdAmount(lead.text);
+    const lower = lead.text.toLowerCase();
+    let topic = 'Cover';
+    if(/inpatient|hospitalisation|hospitalization/.test(lower)) topic='Inpatient cover';
+    else if(/outpatient/.test(lower)) topic='Outpatient benefit';
+    else if(/maternity/.test(lower)) topic='Maternity benefit';
+    if(amount) return `${topic}${schemeLabel? ` under ${schemeLabel}`:''} is up to USD ${amount} per member per year.` + citationSuffix(lead) + relatedSuffix(matches);
+  }
+
+  if(PREAUTH_WORDS.test(q)) return `Pre-authorization is required for the procedures listed in your policy — typically planned surgery, MRI/CT scans, and admissions longer than three days, submitted at least 48 hours in advance.` + citationSuffix(lead) + relatedSuffix(matches);
+  if(EXCLUSION_WORDS.test(q)) return `The following are excluded from cover unless a rider states otherwise: cosmetic surgery, fertility treatment, and self-inflicted injuries.` + citationSuffix(lead) + relatedSuffix(matches);
+  if(CLAIM_WORDS.test(q)) return `Reimbursement claims must be submitted within the deadline stated in your policy, together with original receipts and a completed claim form.` + citationSuffix(lead) + relatedSuffix(matches);
+
+  return `Based on the approved policy documents: ${lead.text}` + (matches[1]? ` Related: ${matches[1].doc.text}`:'');
+}
+
+function answerFor(question, policyScope){
+  const matches = retrieve(question, policyScope);
+  if(matches.length===0) return {refused:true, confidence:0.22, matches:[]};
+  const topScore = matches[0].score;
+  const confidence = Math.min(0.95, 0.55 + topScore*0.14 + (matches.length>1?0.05:0));
+  if(confidence < CONFIDENCE_THRESHOLD) return {refused:true, confidence, matches};
+  return {refused:false, confidence, matches, text: composeAnswer(question, matches, policyScope)};
+}
+
+/* ===================== APP SHELL ===================== */
+function renderShell(){
+  const shell = el(`<div class="shell"></div>`);
+  shell.appendChild(renderSidebar());
+  const main = el(`<div class="main"></div>`);
+  main.appendChild(renderTopbar());
+
+  if(state.activeTab==='chat') main.appendChild(renderChatArea());
+  else if(state.activeTab==='queue') main.appendChild(renderQueue());
+  else if(state.activeTab==='dashboard') main.appendChild(renderDashboard());
+
+  shell.appendChild(main);
+  return shell;
+}
+
+function policyName(id){ const p=POLICIES.find(p=>p.id===id); return p? `${p.name} (${p.id})` : 'All schemes'; }
+
+function renderSidebar(){
+  const roleObj = ROLES.find(r=>r.id===state.role);
+  const canSeeOps = state.role==='agent' || state.role==='officer';
+  const openTickets = state.queue.filter(t=>t.status==='Open').length;
+
+  const sb = el(`<div class="sidebar">
+    <div class="sb-brand"><div class="brand-mark">A</div><div class="sb-brand-name">AfyaSure</div></div>
+    <div class="sb-user">
+      <div class="name">${escapeHtml(state.name)}</div>
+      <span class="role-tag">${roleObj.title}</span>
+      <div class="scheme">${state.policyId? policyName(state.policyId) : (canSeeOps? 'Cross-scheme access':'')}</div>
+    </div>
+    <div class="sb-nav">
+      <button data-tab="chat" class="${state.activeTab==='chat'?'active':''}">💬 <span class="label">Chat</span></button>
+      ${canSeeOps? `<button data-tab="queue" class="${state.activeTab==='queue'?'active':''}">📋 <span class="label">Escalation Queue</span>${openTickets>0?`<span class="badge">${openTickets}</span>`:''}</button>`:''}
+      ${canSeeOps? `<button data-tab="dashboard" class="${state.activeTab==='dashboard'?'active':''}">📊 <span class="label">Audit Dashboard</span></button>`:''}
+    </div>
+    <div class="sb-foot"><button id="signOut">Sign out</button></div>
+  </div>`);
+  sb.querySelectorAll('[data-tab]').forEach(b=> b.onclick=()=>{ state.activeTab=b.dataset.tab; render(); });
+  sb.querySelector('#signOut').onclick=()=>{ state = {...state, screen:'login', role:null, policyId:null, messages:[], activeTab:'chat', drawerMsgId:null}; render(); };
+  return sb;
+}
+
+function renderTopbar(){
+  const titles = {chat:['Policy & Claims Chat','Answers are grounded in approved documents with citations.'],
+    queue:['Escalation Queue','Conversations transferred to a human officer.'],
+    dashboard:['Audit Dashboard','Session metrics with explicit definitions for confidence and containment.']};
+  const [t,s] = titles[state.activeTab];
+  return el(`<div class="topbar"><div><h2>${t}</h2><div class="sub">${s}</div></div></div>`);
+}
+
+/* ===================== CHAT ===================== */
+function renderChatArea(){
+  const wrap = el(`<div class="chat-area"></div>`);
+  const col = el(`<div class="chat-col"></div>`);
+  const msgsWrap = el(`<div class="messages"></div>`);
+
+  if(state.messages.length===0){
+    msgsWrap.appendChild(el(`<div class="empty-state">
+      <h3>Ask about cover, limits or claims</h3>
+      <p>Questions are answered only from approved AfyaSure policy documents. If evidence is insufficient, I'll say so and offer to escalate.</p>
+      <div class="suggestions">${SUGGESTIONS.map(s=>`<button class="chip" data-q="${s}">${s}</button>`).join('')}</div>
+    </div>`));
+  } else {
+    state.messages.forEach(m=> msgsWrap.appendChild(renderMessage(m)));
+  }
+
+  col.appendChild(msgsWrap);
+  col.appendChild(renderComposer());
+  wrap.appendChild(col);
+
+  const activeMsg = state.messages.find(m=>m.id===state.drawerMsgId);
+  wrap.appendChild(renderDrawer(activeMsg));
+
+  setTimeout(()=>{
+    msgsWrap.scrollTop = msgsWrap.scrollHeight;
+    msgsWrap.querySelectorAll('[data-q]').forEach(c=> c.onclick=()=>{ state.input=c.dataset.q; sendMessage(); });
+  },0);
+  return wrap;
+}
+
+function renderMessage(m){
+  const box = el(`<div class="msg ${m.role}"></div>`);
+  if(m.role==='user'){
+    box.appendChild(el(`<div class="bubble">${escapeHtml(m.text)}</div>`));
+    return box;
+  }
+  const bubble = el(`<div class="bubble ${m.refused?'refuse':''}">${escapeHtml(m.text)}</div>`);
+  box.appendChild(bubble);
+
+  if(m.matches && m.matches.length>0){
+    const cites = el(`<div class="citations"></div>`);
+    m.matches.forEach((mt,idx)=>{
+      const chip = el(`<button class="cite-chip"><span class="conf-dot"></span>§${mt.doc.section} ${mt.doc.title}</button>`);
+      chip.onclick=()=>{ state.drawerMsgId = state.drawerMsgId===m.id? null : m.id; render(); };
+      cites.appendChild(chip);
+    });
+    box.appendChild(cites);
+  }
+
+  const actions = el(`<div class="ai-actions"></div>`);
+  const upBtn = el(`<button class="mini-btn ${m.feedback==='up'?'on':''}">👍 Helpful</button>`);
+  upBtn.onclick=()=>{ m.feedback = m.feedback==='up'?null:'up'; render(); };
+  const downBtn = el(`<button class="mini-btn ${m.feedback==='down'?'on':''}">👎 Not helpful</button>`);
+  downBtn.onclick=()=>{ m.feedback = m.feedback==='down'?null:'down'; render(); };
+  actions.appendChild(upBtn); actions.appendChild(downBtn);
+  if(!m.escalated){
+    const escBtn = el(`<button class="mini-btn escalate">↗ Escalate to officer</button>`);
+    escBtn.onclick=()=> escalate(m);
+    actions.appendChild(escBtn);
+  } else {
+    actions.appendChild(el(`<span class="mini-btn on" style="pointer-events:none;">✓ Escalated · ${m.ticketId}</span>`));
+  }
+  box.appendChild(actions);
+  box.appendChild(el(`<div class="meta"><span class="confidence-label" title="Measures how strongly the question matched approved policy clauses.">Grounded confidence ${(m.confidence*100).toFixed(0)}%</span> · ${m.time}</div>`));
+  return box;
+}
+
+function renderComposer(){
+  const c = el(`<div class="composer">
+    <input type="text" id="chatInput" placeholder="Ask about your cover, a limit, or a claim…" value="${escapeAttr(state.input)}"/>
+    <button class="send-btn" id="sendBtn">Send</button>
+  </div>`);
+  const input = c.querySelector('#chatInput');
+  input.oninput=(e)=>{ state.input=e.target.value; };
+  input.onkeydown=(e)=>{ if(e.key==='Enter') sendMessage(); };
+  c.querySelector('#sendBtn').onclick=sendMessage;
+  return c;
+}
+
+function sendMessage(){
+  const text = state.input.trim();
+  if(!text) return;
+  const now = new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+  state.messages.push({id:state.msgSeq++, role:'user', text, time:now});
+
+  const scope = (state.role==='member'||state.role==='provider')? state.policyId : null;
+  const result = answerFor(text, scope);
+
+  const aiMsg = {
+    id: state.msgSeq++, role:'ai', time: now,
+    confidence: result.confidence,
+    matches: result.matches,
+    refused: result.refused,
+    feedback: null,
+    escalated: false,
+    ticketId: null,
+    text: result.refused
+      ? "I can't find a supported answer to this in the approved policy documents, so I won't guess. I can escalate this to a human officer with our conversation attached."
+      : result.text,
+  };
+  state.messages.push(aiMsg);
+  state.input='';
+  render();
+}
+
+function escalate(aiMsg){
+  const userMsg = [...state.messages].reverse().find(m=>m.role==='user' && m.id < aiMsg.id);
+  const ticketId = 'TCK-'+(state.ticketSeq++);
+  state.queue.push({
+    id: ticketId,
+    question: userMsg? userMsg.text : '(no question captured)',
+    aiAnswer: aiMsg.text,
+    confidence: aiMsg.confidence,
+    role: state.role, name: state.name,
+    scheme: state.policyId? policyName(state.policyId) : 'Unspecified',
+    status: 'Open',
+    time: new Date().toLocaleString([], {hour:'2-digit',minute:'2-digit', month:'short', day:'numeric'}),
+  });
+  aiMsg.escalated = true;
+  aiMsg.ticketId = ticketId;
+  render();
+}
+
+function renderDrawer(m){
+  if(!m){ return el(`<div class="drawer"><div class="drawer-empty">Select a citation chip on an answer to view the source clause.</div></div>`); }
+  const d = el(`<div class="drawer"></div>`);
+  d.appendChild(el(`<button class="close-drawer" id="closeDrawer">✕</button>`));
+  d.appendChild(el(`<h4>Source evidence</h4>`));
+  d.appendChild(el(`<div class="drawer-sub">${m.matches.length} clause${m.matches.length>1?'s':''} retrieved for this answer</div>`));
+  d.appendChild(el(`<div class="stamp">${(m.confidence*100).toFixed(0)}%</div>`));
+  m.matches.forEach(mt=>{
+    d.appendChild(el(`<div class="clause-card">
+      <div class="ctitle">§${mt.doc.section} — ${mt.doc.title}</div>
+      <div class="cmeta mono">${mt.doc.policyId} · ${mt.doc.version} · effective ${mt.doc.effective}</div>
+      <div class="ctext">${mt.doc.text}</div>
+    </div>`));
+  });
+  setTimeout(()=>{ d.querySelector('#closeDrawer').onclick=()=>{ state.drawerMsgId=null; render(); }; },0);
+  return d;
+}
+
+/* ===================== QUEUE ===================== */
+function renderQueue(){
+  const wrap = el(`<div class="content-pad"></div>`);
+  if(state.queue.length===0){
+    wrap.appendChild(el(`<div class="no-ticket">No escalations yet. Tickets created from the Chat tab will appear here.</div>`));
+    return wrap;
+  }
+  [...state.queue].reverse().forEach(t=>{
+    const card = el(`<div class="ticket">
+      <div class="ticket-head">
+        <span class="tid">${t.id}</span>
+        <span class="status-pill ${t.status==='Open'?'status-open':'status-resolved'}">${t.status}</span>
+      </div>
+      <div class="ticket-q">"${escapeHtml(t.question)}"</div>
+      <div class="ticket-meta">From ${t.name} (${t.role}) · ${t.scheme} · confidence ${(t.confidence*100).toFixed(0)}% · ${t.time}</div>
+    </div>`);
+    if(t.status==='Open'){
+      const btn = el(`<button class="resolve-btn">Mark resolved</button>`);
+      btn.onclick=()=>{ t.status='Resolved'; render(); };
+      card.appendChild(btn);
+    }
+    wrap.appendChild(card);
+  });
+  return wrap;
+}
+
+/* ===================== DASHBOARD ===================== */
+function renderDashboard(){
+  const wrap = el(`<div class="content-pad"></div>`);
+  const aiMsgs = state.messages.filter(m=>m.role==='ai');
+  const total = aiMsgs.length;
+  const avgConf = total? (aiMsgs.reduce((s,m)=>s+m.confidence,0)/total*100).toFixed(0) : '—';
+  const escalatedCount = aiMsgs.filter(m=>m.escalated).length;
+  const containment = total? (((total-escalatedCount)/total)*100).toFixed(0) : '—';
+  const rated = aiMsgs.filter(m=>m.feedback);
+  const satisfaction = rated.length? ((rated.filter(m=>m.feedback==='up').length/rated.length)*100).toFixed(0) : '—';
+
+  wrap.appendChild(el(`<div class="stat-grid">
+    <div class="stat-card"><div class="num">${total}</div><div class="lbl">Questions this session</div></div>
+    <div class="stat-card"><div class="num">${avgConf}${total?'%':''}</div><div class="lbl">Avg. grounded confidence</div></div>
+    <div class="stat-card"><div class="num">${containment}${total?'%':''}</div><div class="lbl">Routine containment</div></div>
+    <div class="stat-card"><div class="num">${satisfaction}${rated.length?'%':''}</div><div class="lbl">Positive feedback</div></div>
+  </div>
+  <section class="metric-defs"><h3>Metric definitions</h3>
+    <p class="metric-defs-lede">All figures reflect the current browser session only and reset on sign-out.</p>
+    <dl class="metric-defs-list">
+      <div class="metric-def-item"><dt>Questions this session</dt><dd>Count of AI responses generated in the current browser session.</dd></div>
+      <div class="metric-def-item"><dt>Avg. grounded confidence</dt><dd>Mean confidence score across all AI responses; reflects retrieval strength, not user satisfaction.</dd></div>
+      <div class="metric-def-item"><dt>Routine containment</dt><dd>Percentage of AI responses resolved in chat without escalation: (answered − escalated) ÷ answered × 100.</dd></div>
+      <div class="metric-def-item"><dt>Positive feedback</dt><dd>Percentage of rated responses marked Helpful; unrated answers are excluded.</dd></div>
+    </dl>
+  </section>
+  <section class="metric-defs confidence-defs"><h3>Grounded confidence score</h3>
+    <p class="metric-defs-lede">Measures how strongly the user's question matched approved policy clauses before an answer is generated.</p>
+    <p class="metric-defs-formula"><strong>How it is calculated:</strong> Starting at 55%, plus 14% per keyword match, plus 5% when a second clause supports the answer (max 95%).</p>
+    <dl class="metric-defs-list">
+      <div class="metric-def-item"><dt>55% or above</dt><dd>Sufficient evidence — answer is shown with citations.</dd></div>
+      <div class="metric-def-item"><dt>Below 55%</dt><dd>Insufficient evidence — answer is withheld and escalation is offered.</dd></div>
+    </dl>
+  </section>`));
+
+  if(total===0){
+    wrap.appendChild(el(`<div class="no-ticket">No conversations logged yet this session. Ask a question in Chat to populate the audit log.</div>`));
+    return wrap;
+  }
+
+  const table = el(`<table><thead><tr>
+    <th>Time</th><th>Question</th><th>Confidence</th><th>Citations</th><th>Feedback</th><th>Escalated</th>
+  </tr></thead><tbody></tbody></table>`);
+  const tbody = table.querySelector('tbody');
+  aiMsgs.forEach(m=>{
+    const q = [...state.messages].reverse().find(u=>u.role==='user' && u.id<m.id);
+    tbody.appendChild(el(`<tr>
+      <td>${m.time}</td>
+      <td>${q? escapeHtml(q.text): '—'}</td>
+      <td><span class="conf-pill ${m.confidence>=0.55?'conf-high':'conf-low'}">${(m.confidence*100).toFixed(0)}%</span></td>
+      <td>${m.matches.map(mt=>`§${mt.doc.section}`).join(', ')||'—'}</td>
+      <td>${m.feedback? (m.feedback==='up'?'👍':'👎') : '—'}</td>
+      <td>${m.escalated? m.ticketId : '—'}</td>
+    </tr>`));
+  });
+  wrap.appendChild(table);
+  return wrap;
+}
+
+/* ===================== UTIL ===================== */
+function escapeHtml(s){ return s.replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function escapeAttr(s){ return escapeHtml(s); }
+
+render();
+</script>
+</body>
+</html>
